@@ -4,14 +4,25 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+export PATH="${HOME}/.cargo/bin:${PATH:-}"
+
 echo "== Bootstrap =="
 
 for cmd in git cargo rustc; do
-  command -v "$cmd" >/dev/null 2>&1 || {
+  if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "Missing required command: $cmd" >&2
-    echo "Install Git and Rust, then rerun this script." >&2
-    exit 1
-  }
+    if [[ "$cmd" == "cargo" ]]; then
+      echo "Running script/install_rust to install Rust." >&2
+      bash "$ROOT/script/install_rust"
+      command -v cargo >/dev/null 2>&1 || {
+        echo "Cargo is still unavailable after running script/install_rust." >&2
+        exit 1
+      }
+    else
+      echo "Install Git and Rust, then rerun this script." >&2
+      exit 1
+    fi
+  fi
 done
 
 MIN_FREE_GB="${MIN_FREE_GB:-5}"
