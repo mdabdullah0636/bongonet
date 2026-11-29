@@ -1,7 +1,13 @@
 SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 
-.PHONY: help doctor disk-audit bootstrap fmt fmt-check check clippy test release security cache-stats clean-target
+DOCKER ?= docker
+DOCKER_REGISTRY ?= ghcr.io
+DOCKER_IMAGE ?= bongonet
+DOCKER_TAG ?= latest
+DOCKER_REF := $(DOCKER_REGISTRY)/$(DOCKER_IMAGE):$(DOCKER_TAG)
+
+.PHONY: help doctor disk-audit bootstrap fmt fmt-check check clippy test release security cache-stats clean-target docker docker-build docker-publish
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -45,3 +51,11 @@ cache-stats: ## Show sccache statistics if installed
 
 clean-target: ## Explicitly remove this project's target directory after confirmation
 	bash script/safe-clean.sh --target
+
+docker-build: ## Build the Docker image (DOCKER_IMAGE/DOCKER_TAG overridable)
+	$(DOCKER) build --tag $(DOCKER_REF) .
+
+docker-publish: docker-build ## Build and push the Docker image (login required)
+	$(DOCKER) push $(DOCKER_REF)
+
+docker: docker-publish ## Alias for docker-publish
